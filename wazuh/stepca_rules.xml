@@ -1,0 +1,32 @@
+<!--
+  step-ca (Smallstep workload PKI) detection rules for Wazuh.
+
+  Deploy on the Wazuh manager as etc/rules/zz_stepca_rules.xml. The "zz" prefix is
+  load-bearing: etc/rules/*.xml load alphabetically and the base rule referenced by if_sid
+  (this lab's nhilab decoder base, level 0) must already be loaded when these parse.
+
+  Events arrive as syslog/UDP in a key=value format (src=stepca event=.. path=.. remote=..),
+  shipped by stepca_forward.py, which tails the CA's request log and computes each
+  certificate's lifetime.
+
+  Chain: 100650 (decoder base) -> 100740 (any step-ca event) -> 100741 (long-lived cert).
+-->
+<group name="stepca,pki,iam_lab,">
+  <rule id="100740" level="3">
+    <if_sid>100650</if_sid>
+    <field name="nhi_src">^stepca$</field>
+    <description>step-ca workload PKI: $(nhi_event)</description>
+  </rule>
+  <rule id="100741" level="8">
+    <if_sid>100740</if_sid>
+    <field name="nhi_event">cert-longlived</field>
+    <description>step-ca issued a LONG-LIVED certificate (short-lived-PKI policy anomaly)</description>
+    <group>pki_policy_anomaly,</group>
+  </rule>
+  <rule id="100742" level="6">
+    <if_sid>100740</if_sid>
+    <field name="nhi_event">sign-denied</field>
+    <description>step-ca refused a signing request</description>
+    <group>pki_sign_denied,</group>
+  </rule>
+</group>

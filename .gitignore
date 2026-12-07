@@ -1,0 +1,7 @@
+# Secrets and runtime state — never commit these
+.env
+.admin.env
+secrets/
+*.crt
+*.key
+*.log
